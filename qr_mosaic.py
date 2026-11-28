@@ -171,17 +171,18 @@ def pack_tiles(grid, use_corners=True):
 
 def write_ldr(placements, url, filename, N=32, center_white=None):
     ROT = {
-        (0, 0): "0 0 1 0 1 0 -1 0 0",         # missing A — 90°
-        (0, 1): "1 0 0 0 1 0 0 0 1",          # missing B — identity
-        (1, 1): "0 0 -1 0 1 0 1 0 0",         # missing D — 270°
-        (1, 0): "-1 0 0 0 1 0 0 0 -1",        # missing C — 180°
+        (0, 0): "1 0 0 0 1 0 0 0 1",           # missing A — identity
+        (0, 1): "0 0 -1 0 1 0 1 0 0",         # missing B — 90°
+        (1, 1): "-1 0 0 0 1 0 0 0 -1",        # missing D — 180°
+        (1, 0): "0 0 1 0 1 0 -1 0 0",         # missing C — 270°
     }
-    # Half-stud (10 LDU) offsets so 14719 studs land on the grid
+    # Offsets to compensate for 14719's off-center origin (rotation pivots at a corner)
+    # Tuned so studs land on the grid after each rotation
     CORNER_OFFSET = {
-        (0, 0): (-10, -10),  # missing top-left → shift up-left
-        (0, 1): (-10,  10),  # missing top-right → shift up-right
-        (1, 0): ( 10, -10),  # missing bottom-left → shift down-left
-        (1, 1): ( 10,  10),  # missing bottom-right → shift down-right
+        (0, 0): (  0,   0),  # identity
+        (0, 1): ( 20, -20),  # 90° pivot compensation
+        (1, 1): (  0,   0),  # 180°
+        (1, 0): (-20,  20),  # 270° pivot compensation
     }
     STUD = 20
     Y_TILE = -8

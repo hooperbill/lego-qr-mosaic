@@ -68,7 +68,7 @@ def cover(g, r, c, h, w):
             g[rr][cc] = 2
 
 
-def pack_tiles(grid, use_corners=True):
+def pack_tiles(grid, use_corners=False):
     N = len(grid)
     work = [row[:] for row in grid]
     placements = []
@@ -171,18 +171,16 @@ def pack_tiles(grid, use_corners=True):
 
 def write_ldr(placements, url, filename, N=32, center_white=None):
     ROT = {
-        (0, 0): "1 0 0 0 1 0 0 0 1",           # missing A — identity
-        (0, 1): "0 0 -1 0 1 0 1 0 0",         # missing B — 90°
-        (1, 1): "-1 0 0 0 1 0 0 0 -1",        # missing D — 180°
-        (1, 0): "0 0 1 0 1 0 -1 0 0",         # missing C — 270°
+        (0, 0): "1 0 0 0 1 0 0 0 1",
+        (0, 1): "0 0 -1 0 1 0 1 0 0",
+        (1, 1): "-1 0 0 0 1 0 0 0 -1",
+        (1, 0): "0 0 1 0 1 0 -1 0 0",
     }
-    # Offsets to compensate for 14719's off-center origin (rotation pivots at a corner)
-    # Tuned so studs land on the grid after each rotation
     CORNER_OFFSET = {
-        (0, 0): (  0,   0),  # identity
-        (0, 1): ( 20, -20),  # 90° pivot compensation
-        (1, 1): (  0,   0),  # 180°
-        (1, 0): (-20,  20),  # 270° pivot compensation
+        (0, 0): (  0,   0),
+        (0, 1): ( 20, -20),
+        (1, 1): (  0,   0),
+        (1, 0): (-20,  20),
     }
     STUD = 20
     Y_TILE = -8
@@ -307,7 +305,7 @@ def main():
     parser = argparse.ArgumentParser(description="Generate a LEGO QR mosaic as a Studio .io file")
     parser.add_argument("url", nargs="?", help="URL to encode (if omitted, you will be prompted)")
     parser.add_argument("--center-white", action="store_true", help="Place a 4x4 white tile in the center")
-    parser.add_argument("--no-corners", action="store_true", help="Disable 2x2 corner tiles")
+    parser.add_argument("--corners", action="store_true", help="Enable experimental 2x2 corner tiles (alignment unreliable)")
     parser.add_argument("--output", "-o", default="qr_mosaic", help="Base name for output files")
     args = parser.parse_args()
 
@@ -332,7 +330,7 @@ def main():
         center_white = (cr, cc, 4)
         print(f"Forced 4x4 white at ({cr},{cc})")
 
-    placements = pack_tiles(grid, use_corners=not args.no_corners)
+    placements = pack_tiles(grid, use_corners=args.corners)
     if center_white:
         cr, cc, size = center_white
         placements.append({

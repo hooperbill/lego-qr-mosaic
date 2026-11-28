@@ -170,11 +170,13 @@ def pack_tiles(grid, use_corners=True):
 
 
 def write_ldr(placements, url, filename, N=32, center_white=None):
+    # Corrected rotations for 14719 (default missing is -X,-Z = cell A)
+    # 90° / 270° sense reversed from earlier version to match Studio snapping
     ROT = {
-        (0, 0): "1 0 0 0 1 0 0 0 1",
-        (0, 1): "0 0 -1 0 1 0 1 0 0",
-        (1, 1): "-1 0 0 0 1 0 0 0 -1",
-        (1, 0): "0 0 1 0 1 0 -1 0 0",
+        (0, 0): "1 0 0 0 1 0 0 0 1",           # missing A (top-left of window)
+        (0, 1): "0 0 1 0 1 0 -1 0 0",         # missing B (top-right)
+        (1, 1): "-1 0 0 0 1 0 0 0 -1",        # missing D (bottom-right)
+        (1, 0): "0 0 -1 0 1 0 1 0 0",         # missing C (bottom-left)
     }
     STUD = 20
     Y_TILE = -8

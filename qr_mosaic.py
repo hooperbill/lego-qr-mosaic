@@ -178,10 +178,10 @@ def write_ldr(placements, url, filename, N=32, center_white=None):
     }
     # Half-stud (10 LDU) offsets so 14719 studs land on the grid
     CORNER_OFFSET = {
-        (0, 0): ( 10,  10),  # missing top-left
-        (0, 1): ( 10, -10),  # missing top-right
-        (1, 0): (-10,  10),  # missing bottom-left
-        (1, 1): (-10, -10),  # missing bottom-right
+        (0, 0): (-10, -10),  # missing top-left → shift up-left
+        (0, 1): (-10,  10),  # missing top-right → shift up-right
+        (1, 0): ( 10, -10),  # missing bottom-left → shift down-left
+        (1, 1): ( 10,  10),  # missing bottom-right → shift down-right
     }
     STUD = 20
     Y_TILE = -8

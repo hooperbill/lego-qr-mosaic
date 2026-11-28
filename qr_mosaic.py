@@ -170,18 +170,20 @@ def pack_tiles(grid, use_corners=True):
 
 
 def write_ldr(placements, url, filename, N=32, center_white=None):
-    # All rotations shifted +180°
+    # Rotations confirmed correct by user
     ROT = {
         (0, 0): "-1 0 0 0 1 0 0 0 -1",
         (0, 1): "0 0 1 0 1 0 -1 0 0",
         (1, 1): "1 0 0 0 1 0 0 0 1",
         (1, 0): "0 0 -1 0 1 0 1 0 0",
     }
+    # Offsets per user: 
+    # right/down → up/left, up/left → down/left, down/left → up/right
     CORNER_OFFSET = {
-        (0, 0): (  0,   0),
-        (0, 1): ( 20, -20),
-        (1, 1): (  0,   0),
-        (1, 0): (-20,  20),
+        (0, 0): (-10, -10),
+        (0, 1): (-10,  10),
+        (1, 0): ( 10, -10),
+        (1, 1): ( 10,  10),
     }
     STUD = 20
     Y_TILE = -8

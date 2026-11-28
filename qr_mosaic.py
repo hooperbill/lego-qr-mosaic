@@ -178,7 +178,7 @@ def write_ldr(placements, url, filename, N=32, center_white=None):
     }
     CORNER_OFFSET = {
         (0, 0): ( 10, -10),
-        (0, 1): (  0,   0),
+        (0, 1): (-10, -10),
         (1, 0): ( 10, -10),
         (1, 1): (  0,   0),
     }

@@ -68,7 +68,7 @@ def cover(g, r, c, h, w):
             g[rr][cc] = 2
 
 
-def pack_tiles(grid, use_corners=False):
+def pack_tiles(grid, use_corners=True):
     N = len(grid)
     work = [row[:] for row in grid]
     placements = []
@@ -170,12 +170,18 @@ def pack_tiles(grid, use_corners=False):
 
 
 def write_ldr(placements, url, filename, N=32, center_white=None):
-    # Rotations for 14719 (experimental — may not snap perfectly in Studio)
     ROT = {
-        (0, 0): "1 0 0 0 1 0 0 0 1",
-        (0, 1): "0 0 1 0 1 0 -1 0 0",
-        (1, 1): "-1 0 0 0 1 0 0 0 -1",
-        (1, 0): "0 0 -1 0 1 0 1 0 0",
+        (0, 0): "1 0 0 0 1 0 0 0 1",           # missing A (top-left of window)
+        (0, 1): "0 0 1 0 1 0 -1 0 0",         # missing B (top-right)
+        (1, 1): "-1 0 0 0 1 0 0 0 -1",        # missing D (bottom-right)
+        (1, 0): "0 0 -1 0 1 0 1 0 0",         # missing C (bottom-left)
+    }
+    # Half-stud (10 LDU) offsets so 14719 studs land on the grid
+    CORNER_OFFSET = {
+        (0, 0): ( 10,  10),  # missing top-left
+        (0, 1): ( 10, -10),  # missing top-right
+        (1, 0): (-10,  10),  # missing bottom-left
+        (1, 1): (-10, -10),  # missing bottom-right
     }
     STUD = 20
     Y_TILE = -8
@@ -233,6 +239,9 @@ def write_ldr(placements, url, filename, N=32, center_white=None):
         col = p.get("color", 0)
         if p["kind"] == "corner":
             mat = ROT[p["miss"]]
+            dx, dz = CORNER_OFFSET[p["miss"]]
+            x += dx
+            z += dz
         else:
             mat = rect_matrix(p["h"], p["w"], p["name"])
         lines.append(f"1 {col} {x:.1f} {Y_TILE} {z:.1f} {mat} {p['dat']}")
@@ -297,7 +306,7 @@ def main():
     parser = argparse.ArgumentParser(description="Generate a LEGO QR mosaic as a Studio .io file")
     parser.add_argument("url", nargs="?", help="URL to encode (if omitted, you will be prompted)")
     parser.add_argument("--center-white", action="store_true", help="Place a 4x4 white tile in the center")
-    parser.add_argument("--corners", action="store_true", help="Enable experimental 2x2 corner tiles (may not snap perfectly in Studio)")
+    parser.add_argument("--no-corners", action="store_true", help="Disable 2x2 corner tiles")
     parser.add_argument("--output", "-o", default="qr_mosaic", help="Base name for output files")
     args = parser.parse_args()
 
@@ -322,7 +331,7 @@ def main():
         center_white = (cr, cc, 4)
         print(f"Forced 4x4 white at ({cr},{cc})")
 
-    placements = pack_tiles(grid, use_corners=args.corners)
+    placements = pack_tiles(grid, use_corners=not args.no_corners)
     if center_white:
         cr, cc, size = center_white
         placements.append({

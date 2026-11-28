@@ -272,12 +272,12 @@ def save_preview(grid, placements, path, title=""):
         for c in range(N):
             if grid[r][c] == 0:
                 x = margin + c * CELL
-                y = margin + 30 + r * CELL
+                y = margin + 30 + (N - 1 - r) * CELL
                 draw.ellipse((x + CELL // 2 - 2, y + CELL // 2 - 2,
                               x + CELL // 2 + 2, y + CELL // 2 + 2), outline=(170, 172, 170))
     for p in placements:
         x0 = margin + p["c"] * CELL
-        y0 = margin + 30 + p["r"] * CELL
+        y0 = margin + 30 + (N - 1 - p["r"]) * CELL
         if p.get("kind") == "white4":
             x1 = x0 + p["w"] * CELL - 1
             y1 = y0 + p["h"] * CELL - 1

@@ -257,22 +257,22 @@ def save_preview(grid, placements, path, title=""):
     margin = 30
     im = Image.new("RGB", (N * CELL + margin * 2, N * CELL + margin * 2 + 40), (232, 232, 228))
     draw = ImageDraw.Draw(im)
-    draw.rectangle([margin - 2, margin + 30 - 2, margin + N * CELL + 1, margin + 30 + N * CELL + 1],
+    draw.rectangle((margin - 2, margin + 30 - 2, margin + N * CELL + 1, margin + 30 + N * CELL + 1),
                    fill=(196, 198, 196), outline=(120, 120, 120))
     for r in range(N):
         for c in range(N):
             if grid[r][c] == 0:
                 x = margin + c * CELL
                 y = margin + 30 + r * CELL
-                draw.ellipse([x + CELL // 2 - 2, y + CELL // 2 - 2,
-                              x + CELL // 2 + 2, y + CELL // 2 + 2], outline=(170, 172, 170))
+                draw.ellipse((x + CELL // 2 - 2, y + CELL // 2 - 2,
+                              x + CELL // 2 + 2, y + CELL // 2 + 2), outline=(170, 172, 170))
     for p in placements:
         x0 = margin + p["c"] * CELL
         y0 = margin + 30 + p["r"] * CELL
         if p.get("kind") == "white4":
             x1 = x0 + p["w"] * CELL - 1
             y1 = y0 + p["h"] * CELL - 1
-            draw.rectangle([x0 + 1, y0 + 1, x1 - 1, y1 - 1], fill=(250, 250, 250), outline=(100, 100, 100))
+            draw.rectangle((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=(250, 250, 250), outline=(100, 100, 100))
         elif p["kind"] == "corner":
             miss = p["miss"]
             for dr, dc in [(0, 0), (0, 1), (1, 0), (1, 1)]:
@@ -280,12 +280,12 @@ def save_preview(grid, placements, path, title=""):
                     continue
                 xx = x0 + dc * CELL
                 yy = y0 + dr * CELL
-                draw.rectangle([xx + 1, yy + 1, xx + CELL - 2, yy + CELL - 2],
+                draw.rectangle((xx + 1, yy + 1, xx + CELL - 2, yy + CELL - 2),
                                fill=(18, 18, 18), outline=(140, 90, 40))
         else:
             x1 = x0 + p["w"] * CELL - 1
             y1 = y0 + p["h"] * CELL - 1
-            draw.rounded_rectangle([x0 + 1, y0 + 1, x1 - 1, y1 - 1],
+            draw.rounded_rectangle((x0 + 1, y0 + 1, x1 - 1, y1 - 1),
                                    radius=2, fill=(18, 18, 18), outline=(70, 70, 70))
     if title:
         draw.text((margin, 8), title, fill=(30, 30, 30))

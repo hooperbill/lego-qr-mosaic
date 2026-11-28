@@ -277,7 +277,8 @@ def save_preview(grid, placements, path, title=""):
                               x + CELL // 2 + 2, y + CELL // 2 + 2), outline=(170, 172, 170))
     for p in placements:
         x0 = margin + p["c"] * CELL
-        y0 = margin + 30 + (N - 1 - p["r"]) * CELL
+        visual_top_row = p["r"] + p["h"] - 1
+        y0 = margin + 30 + (N - 1 - visual_top_row) * CELL
         if p.get("kind") == "white4":
             x1 = x0 + p["w"] * CELL - 1
             y1 = y0 + p["h"] * CELL - 1
@@ -288,7 +289,7 @@ def save_preview(grid, placements, path, title=""):
                 if (dr, dc) == miss:
                     continue
                 xx = x0 + dc * CELL
-                yy = y0 + dr * CELL
+                yy = y0 + (1 - dr) * CELL
                 draw.rectangle((xx + 1, yy + 1, xx + CELL - 2, yy + CELL - 2),
                                fill=(18, 18, 18), outline=(140, 90, 40))
         else:

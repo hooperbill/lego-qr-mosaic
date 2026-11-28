@@ -171,10 +171,10 @@ def pack_tiles(grid, use_corners=True):
 
 def write_ldr(placements, url, filename, N=32, center_white=None):
     ROT = {
-        (0, 0): "1 0 0 0 1 0 0 0 1",           # missing A (top-left) — identity
-        (0, 1): "0 0 -1 0 1 0 1 0 0",         # missing B (top-right)
-        (1, 1): "-1 0 0 0 1 0 0 0 -1",        # missing D (bottom-right)
-        (1, 0): "0 0 1 0 1 0 -1 0 0",         # missing C (bottom-left)
+        (0, 0): "0 0 1 0 1 0 -1 0 0",         # missing A — 90°
+        (0, 1): "1 0 0 0 1 0 0 0 1",          # missing B — identity
+        (1, 1): "0 0 -1 0 1 0 1 0 0",         # missing D — 270°
+        (1, 0): "-1 0 0 0 1 0 0 0 -1",        # missing C — 180°
     }
     # Half-stud (10 LDU) offsets so 14719 studs land on the grid
     CORNER_OFFSET = {

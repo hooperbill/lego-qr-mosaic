@@ -122,10 +122,10 @@ def pack_tiles(grid, use_corners=True):
     removed = set()
     corners = []
 
-    def is_small(index):
-        if index < 0 or index in removed:
+    def is_small(placement_index):
+        if placement_index < 0 or placement_index in removed:
             return False
-        return placements[index]["name"] in SMALL
+        return placements[placement_index]["name"] in SMALL
 
     for row in range(plate_size - 1):
         for col in range(plate_size - 1):

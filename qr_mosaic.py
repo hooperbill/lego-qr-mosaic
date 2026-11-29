@@ -176,12 +176,11 @@ def write_ldr(placements, url, filename, N=32, center_white=None):
         (1, 1): "1 0 0 0 1 0 0 0 1",
         (1, 0): "0 0 -1 0 1 0 1 0 0",
     }
-    # A=(0,0) top-left missing, B=(0,1) top-right, C=(1,0) bottom-left, D=(1,1) bottom-right
     CORNER_OFFSET = {
         (0, 0): ( 10, -30),
         (0, 1): (-10, -10),
-        (1, 0): ( 10, -50),
-        (1, 1): (  0,   0),
+        (1, 0): ( 10, -10),
+        (1, 1): (  0, -40),
     }
     STUD = 20
     Y_TILE = -8

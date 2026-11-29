@@ -30,47 +30,47 @@ def generate_qr_matrix(url: str, error: str = "M"):
     return matrix, qr.version, len(matrix)
 
 
-def place_on_plate(matrix, N=32):
-    mod = len(matrix)
-    if mod > N - 2:
-        raise ValueError(f"QR too large ({mod}x{mod}) for {N}x{N} plate")
-    off = (N - mod) // 2
-    grid = [[0] * N for _ in range(N)]
-    for r, row in enumerate(matrix):
-        for c, v in enumerate(row):
-            if v:
-                grid[r + off][c + off] = 1
-    return grid, off
+def place_on_plate(matrix, plate_size=32):
+    module_size = len(matrix)
+    if module_size > plate_size - 2:
+        raise ValueError(f"QR too large ({module_size}x{module_size}) for {plate_size}x{plate_size} plate")
+    offset = (plate_size - module_size) // 2
+    grid = [[0] * plate_size for _ in range(plate_size)]
+    for row_index, row in enumerate(matrix):
+        for col_index, value in enumerate(row):
+            if value:
+                grid[row_index + offset][col_index + offset] = 1
+    return grid, offset
 
 
 def force_center_white(grid, size=4):
-    N = len(grid)
-    start = (N - size) // 2
-    for r in range(size):
-        for c in range(size):
-            grid[start + r][start + c] = 0
+    plate_size = len(grid)
+    start = (plate_size - size) // 2
+    for row_offset in range(size):
+        for col_offset in range(size):
+            grid[start + row_offset][start + col_offset] = 0
     return start, start
 
 
-def fits_rect(g, r, c, h, w):
-    N = len(g)
-    if r + h > N or c + w > N:
+def fits_rect(grid, row, col, height, width):
+    plate_size = len(grid)
+    if row + height > plate_size or col + width > plate_size:
         return False
-    for rr in range(r, r + h):
-        for cc in range(c, c + w):
-            if g[rr][cc] != 1:
+    for sub_row in range(row, row + height):
+        for sub_col in range(col, col + width):
+            if grid[sub_row][sub_col] != 1:
                 return False
     return True
 
 
-def cover(g, r, c, h, w):
-    for rr in range(r, r + h):
-        for cc in range(c, c + w):
-            g[rr][cc] = 2
+def cover(grid, row, col, height, width):
+    for sub_row in range(row, row + height):
+        for sub_col in range(col, col + width):
+            grid[sub_row][sub_col] = 2
 
 
 def pack_tiles(grid, use_corners=True):
-    N = len(grid)
+    plate_size = len(grid)
     work = [row[:] for row in grid]
     placements = []
 
@@ -96,15 +96,15 @@ def pack_tiles(grid, use_corners=True):
     ]
     SMALL = {"Tile 1 x 1", "Tile 1 x 2"}
 
-    for r in range(N):
-        for c in range(N):
-            if work[r][c] != 1:
+    for row in range(plate_size):
+        for col in range(plate_size):
+            if work[row][col] != 1:
                 continue
-            for h, w, name, part, dat in CATALOG:
-                if fits_rect(work, r, c, h, w):
-                    cover(work, r, c, h, w)
+            for height, width, name, part, dat in CATALOG:
+                if fits_rect(work, row, col, height, width):
+                    cover(work, row, col, height, width)
                     placements.append({
-                        "r": r, "c": c, "h": h, "w": w,
+                        "row": row, "col": col, "height": height, "width": width,
                         "name": name, "part": part, "dat": dat,
                         "kind": "rect", "color": 0
                     })
@@ -113,64 +113,65 @@ def pack_tiles(grid, use_corners=True):
     if not use_corners:
         return placements
 
-    owner = [[-1] * N for _ in range(N)]
-    for i, p in enumerate(placements):
-        for rr in range(p["r"], p["r"] + p["h"]):
-            for cc in range(p["c"], p["c"] + p["w"]):
-                owner[rr][cc] = i
+    owner = [[-1] * plate_size for _ in range(plate_size)]
+    for index, placement in enumerate(placements):
+        for sub_row in range(placement["row"], placement["row"] + placement["height"]):
+            for sub_col in range(placement["col"], placement["col"] + placement["width"]):
+                owner[sub_row][sub_col] = index
 
     removed = set()
     corners = []
 
-    def is_small(i):
-        if i < 0 or i in removed:
+    def is_small(index):
+        if index < 0 or index in removed:
             return False
-        return placements[i]["name"] in SMALL
+        return placements[index]["name"] in SMALL
 
-    for r in range(N - 1):
-        for c in range(N - 1):
-            cells = [(r, c), (r, c + 1), (r + 1, c), (r + 1, c + 1)]
-            black_cells = [(rr, cc) for rr, cc in cells if grid[rr][cc] == 1]
+    for row in range(plate_size - 1):
+        for col in range(plate_size - 1):
+            cells = [(row, col), (row, col + 1), (row + 1, col), (row + 1, col + 1)]
+            black_cells = [(cell_row, cell_col) for cell_row, cell_col in cells if grid[cell_row][cell_col] == 1]
             if len(black_cells) != 3:
                 continue
             ids = []
             ok = True
-            for rr, cc in black_cells:
-                i = owner[rr][cc]
-                if not is_small(i):
+            for cell_row, cell_col in black_cells:
+                index = owner[cell_row][cell_col]
+                if not is_small(index):
                     ok = False
                     break
-                p = placements[i]
-                if (p["r"] < r or p["c"] < c or
-                    p["r"] + p["h"] > r + 2 or p["c"] + p["w"] > c + 2):
+                placement = placements[index]
+                if (placement["row"] < row or placement["col"] < col or
+                    placement["row"] + placement["height"] > row + 2 or
+                    placement["col"] + placement["width"] > col + 2):
                     ok = False
                     break
-                ids.append(i)
+                ids.append(index)
             if not ok:
                 continue
             ids = set(ids)
             if not ids:
                 continue
-            for i in ids:
-                removed.add(i)
+            for index in ids:
+                removed.add(index)
             miss = None
-            for dr, dc in [(0, 0), (0, 1), (1, 0), (1, 1)]:
-                if grid[r + dr][c + dc] != 1:
-                    miss = (dr, dc)
+            for delta_row, delta_col in [(0, 0), (0, 1), (1, 0), (1, 1)]:
+                if grid[row + delta_row][col + delta_col] != 1:
+                    miss = (delta_row, delta_col)
                     break
             corners.append({
-                "r": r, "c": c, "h": 2, "w": 2,
+                "row": row, "col": col, "height": 2, "width": 2,
                 "name": "Tile 2 x 2 Corner", "part": "14719", "dat": "14719.dat",
                 "kind": "corner", "miss": miss, "color": 0
             })
-            for rr, cc in black_cells:
-                owner[rr][cc] = -2
+            for cell_row, cell_col in black_cells:
+                owner[cell_row][cell_col] = -2
 
-    final = [p for i, p in enumerate(placements) if i not in removed] + corners
+    final = [placement for index, placement in enumerate(placements) if index not in removed] + corners
     return final
 
 
-def write_ldr(placements, url, filename, N=32, center_white=None):
+def write_ldr(placements, url, filename, plate_size=32, center_white=None):
     ROT = {
         (0, 0): "-1 0 0 0 1 0 0 0 -1",
         (0, 1): "0 0 1 0 1 0 -1 0 0",
@@ -187,12 +188,12 @@ def write_ldr(placements, url, filename, N=32, center_white=None):
     Y_TILE = -8
     BLACK, WHITE, LBG = 0, 15, 71
 
-    def stud_center(r, c):
-        return -310 + c * STUD, -310 + r * STUD
+    def stud_center(row, col):
+        return -310 + col * STUD, -310 + row * STUD
 
-    def tile_origin(r, c, h, w):
-        x0, z0 = stud_center(r, c)
-        x1, z1 = stud_center(r + h - 1, c + w - 1)
+    def tile_origin(row, col, height, width):
+        x0, z0 = stud_center(row, col)
+        x1, z1 = stud_center(row + height - 1, col + width - 1)
         return (x0 + x1) / 2.0, (z0 + z1) / 2.0
 
     def default_wh(name):
@@ -201,13 +202,13 @@ def write_ldr(placements, url, filename, N=32, center_white=None):
         a, b = name.replace("Tile ", "").split(" x ")
         return int(a), int(b)
 
-    def rect_matrix(h, w, name):
-        nh, nw = default_wh(name)
-        if (h, w) == (nh, nw):
+    def rect_matrix(height, width, name):
+        natural_height, natural_width = default_wh(name)
+        if (height, width) == (natural_height, natural_width):
             return "1 0 0 0 1 0 0 0 1"
-        if (h, w) == (nw, nh):
+        if (height, width) == (natural_width, natural_height):
             return "0 0 -1 0 1 0 1 0 0"
-        raise RuntimeError(f"Cannot rotate {name} to {h}x{w}")
+        raise RuntimeError(f"Cannot rotate {name} to {height}x{width}")
 
     lines = [
         "0 LEGO QR Mosaic",
@@ -222,29 +223,29 @@ def write_ldr(placements, url, filename, N=32, center_white=None):
     ]
 
     if center_white:
-        cr, cc, size = center_white
-        x, z = tile_origin(cr, cc, size, size)
+        center_row, center_col, size = center_white
+        x, z = tile_origin(center_row, center_col, size, size)
         lines.append("0 STEP")
         lines.append("0 // Center white tile")
         lines.append(f"1 {WHITE} {x:.1f} {Y_TILE} {z:.1f} 1 0 0 0 1 0 0 0 1 1751.dat")
 
     band = -1
-    for p in sorted(placements, key=lambda p: (p["r"], p["c"])):
-        b = p["r"] // 4
-        if b != band:
+    for placement in sorted(placements, key=lambda p: (p["row"], p["col"])):
+        band_index = placement["row"] // 4
+        if band_index != band:
             lines.append("0 STEP")
-            lines.append(f"0 // Rows {b*4+1}-{min(N, b*4+4)}")
-            band = b
-        x, z = tile_origin(p["r"], p["c"], p["h"], p["w"])
-        col = p.get("color", 0)
-        if p["kind"] == "corner":
-            mat = ROT[p["miss"]]
-            dx, dz = CORNER_OFFSET[p["miss"]]
+            lines.append(f"0 // Rows {band_index*4+1}-{min(plate_size, band_index*4+4)}")
+            band = band_index
+        x, z = tile_origin(placement["row"], placement["col"], placement["height"], placement["width"])
+        color = placement.get("color", 0)
+        if placement["kind"] == "corner":
+            matrix = ROT[placement["miss"]]
+            dx, dz = CORNER_OFFSET[placement["miss"]]
             x += dx
             z += dz
         else:
-            mat = rect_matrix(p["h"], p["w"], p["name"])
-        lines.append(f"1 {col} {x:.1f} {Y_TILE} {z:.1f} {mat} {p['dat']}")
+            matrix = rect_matrix(placement["height"], placement["width"], placement["name"])
+        lines.append(f"1 {color} {x:.1f} {Y_TILE} {z:.1f} {matrix} {placement['dat']}")
 
     with open(filename, "w", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
@@ -262,49 +263,49 @@ def write_io(ldr_path, io_path, part_count):
 
 
 def save_preview(grid, placements, path, title=""):
-    N = len(grid)
+    plate_size = len(grid)
     CELL = 20
     margin = 30
-    im = Image.new("RGB", (N * CELL + margin * 2, N * CELL + margin * 2 + 40), (232, 232, 228))
-    draw = ImageDraw.Draw(im)
-    draw.rectangle((margin - 2, margin + 30 - 2, margin + N * CELL + 1, margin + 30 + N * CELL + 1),
+    image = Image.new("RGB", (plate_size * CELL + margin * 2, plate_size * CELL + margin * 2 + 40), (232, 232, 228))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((margin - 2, margin + 30 - 2, margin + plate_size * CELL + 1, margin + 30 + plate_size * CELL + 1),
                    fill=(196, 198, 196), outline=(120, 120, 120))
-    for r in range(N):
-        for c in range(N):
-            if grid[r][c] == 0:
-                x = margin + c * CELL
-                y = margin + 30 + (N - 1 - r) * CELL
+    for row in range(plate_size):
+        for col in range(plate_size):
+            if grid[row][col] == 0:
+                x = margin + col * CELL
+                y = margin + 30 + (plate_size - 1 - row) * CELL
                 draw.ellipse((x + CELL // 2 - 2, y + CELL // 2 - 2,
                               x + CELL // 2 + 2, y + CELL // 2 + 2), outline=(170, 172, 170))
-    for p in placements:
-        x0 = margin + p["c"] * CELL
-        visual_top_row = p["r"] + p["h"] - 1
-        y0 = margin + 30 + (N - 1 - visual_top_row) * CELL
-        if p.get("kind") == "white4":
-            x1 = x0 + p["w"] * CELL - 1
-            y1 = y0 + p["h"] * CELL - 1
+    for placement in placements:
+        x0 = margin + placement["col"] * CELL
+        visual_top_row = placement["row"] + placement["height"] - 1
+        y0 = margin + 30 + (plate_size - 1 - visual_top_row) * CELL
+        if placement.get("kind") == "white4":
+            x1 = x0 + placement["width"] * CELL - 1
+            y1 = y0 + placement["height"] * CELL - 1
             draw.rectangle((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=(250, 250, 250), outline=(100, 100, 100))
-        elif p["kind"] == "corner":
-            miss = p["miss"]
+        elif placement["kind"] == "corner":
+            miss = placement["miss"]
             labels = {(0,0):"A", (0,1):"B", (1,0):"C", (1,1):"D"}
-            for dr, dc in [(0, 0), (0, 1), (1, 0), (1, 1)]:
-                if (dr, dc) == miss:
+            for delta_row, delta_col in [(0, 0), (0, 1), (1, 0), (1, 1)]:
+                if (delta_row, delta_col) == miss:
                     continue
-                xx = x0 + dc * CELL
-                yy = y0 + (1 - dr) * CELL
+                xx = x0 + delta_col * CELL
+                yy = y0 + (1 - delta_row) * CELL
                 draw.rectangle((xx + 1, yy + 1, xx + CELL - 2, yy + CELL - 2),
                                fill=(18, 18, 18), outline=(140, 90, 40))
             mx = x0 + miss[1] * CELL + 4
             my = y0 + (1 - miss[0]) * CELL + 4
             draw.text((mx, my), labels.get(miss, "?"), fill=(220, 100, 40))
         else:
-            x1 = x0 + p["w"] * CELL - 1
-            y1 = y0 + p["h"] * CELL - 1
+            x1 = x0 + placement["width"] * CELL - 1
+            y1 = y0 + placement["height"] * CELL - 1
             draw.rounded_rectangle((x0 + 1, y0 + 1, x1 - 1, y1 - 1),
                                    radius=2, fill=(18, 18, 18), outline=(70, 70, 70))
     if title:
         draw.text((margin, 8), title, fill=(30, 30, 30))
-    im.save(path)
+    image.save(path)
 
 
 def main():
@@ -329,37 +330,37 @@ def main():
         return
 
     print(f"Generating QR for: {url}")
-    matrix, version, mod = generate_qr_matrix(url)
-    print(f"Version {version}, {mod}x{mod} modules")
+    matrix, version, module_size = generate_qr_matrix(url)
+    print(f"Version {version}, {module_size}x{module_size} modules")
 
     try:
-        grid, off = place_on_plate(matrix)
-    except ValueError as e:
-        print(f"Error: {e}")
+        grid, offset = place_on_plate(matrix)
+    except ValueError as error:
+        print(f"Error: {error}")
         print("Try a shorter URL or use a URL shortener.")
         return
-    black = sum(sum(grid, []))
-    print(f"Placed on 32x32 with offset {off} ({black} black modules)")
+    black_count = sum(sum(grid, []))
+    print(f"Placed on 32x32 with offset {offset} ({black_count} black modules)")
 
     center_white = None
     if args.center_white:
-        cr, cc = force_center_white(grid)
-        center_white = (cr, cc, 4)
-        print(f"Forced 4x4 white at ({cr},{cc})")
+        center_row, center_col = force_center_white(grid)
+        center_white = (center_row, center_col, 4)
+        print(f"Forced 4x4 white at ({center_row},{center_col})")
 
     placements = pack_tiles(grid, use_corners=not args.no_corners)
     if center_white:
-        cr, cc, size = center_white
+        center_row, center_col, size = center_white
         placements.append({
-            "r": cr, "c": cc, "h": size, "w": size,
+            "row": center_row, "col": center_col, "height": size, "width": size,
             "name": "Tile 4 x 4", "part": "1751", "dat": "1751.dat",
             "kind": "white4", "color": 15
         })
 
     print(f"\nParts: {len(placements)} pieces")
-    counts = Counter(p["name"] for p in placements)
-    for name, n in sorted(counts.items(), key=lambda x: (-x[1], x[0])):
-        print(f"  {n:3d}  {name}")
+    counts = Counter(placement["name"] for placement in placements)
+    for name, count in sorted(counts.items(), key=lambda item: (-item[1], item[0])):
+        print(f"  {count:3d}  {name}")
 
     base = args.output
     ldr_path = f"{base}.ldr"
@@ -374,7 +375,7 @@ def main():
     print(f"  {io_path}")
     print(f"  {ldr_path}")
     print(f"  {png_path}")
-    print("\nOpen the .io in BrickLink Studio (File → Open).")
+    print("\nOpen the .io in BrickLink Studio (File \u2192 Open).")
 
 
 if __name__ == "__main__":

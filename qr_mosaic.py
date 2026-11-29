@@ -6,6 +6,7 @@ using black tiles on a 32x32 baseplate.
 """
 
 import argparse
+from urllib.parse import urlparse
 import os
 import zipfile
 from collections import Counter
@@ -225,7 +226,7 @@ def write_ldr(placements, url, filename, N=32, center_white=None):
         x, z = tile_origin(cr, cc, size, size)
         lines.append("0 STEP")
         lines.append("0 // Center white tile")
-        lines.append(f"1 {WHITE} {x:.1f} {Y_TILE} {z:.1f} 1 0 0 0 1 0 0 1 1751.dat")
+        lines.append(f"1 {WHITE} {x:.1f} {Y_TILE} {z:.1f} 1 0 0 0 1 0 0 0 1 1751.dat")
 
     band = -1
     for p in sorted(placements, key=lambda p: (p["r"], p["c"])):
@@ -319,6 +320,12 @@ def main():
         url = input("Enter URL to encode: ").strip()
     if not url:
         print("No URL provided.")
+        return
+
+    parsed = urlparse(url)
+    if not parsed.scheme or not parsed.netloc:
+        print(f"Error: '{url}' is not a valid URL.")
+        print("URLs must start with http:// or https://")
         return
 
     print(f"Generating QR for: {url}")

@@ -225,7 +225,7 @@ def write_ldr(placements, url, filename, N=32, center_white=None):
         x, z = tile_origin(cr, cc, size, size)
         lines.append("0 STEP")
         lines.append("0 // Center white tile")
-        lines.append(f"1 {WHITE} {x:.1f} {Y_TILE} {z:.1f} 1 0 0 0 1 0 0 0 1 1751.dat")
+        lines.append(f"1 {WHITE} {x:.1f} {Y_TILE} {z:.1f} 1 0 0 0 1 0 0 1 1751.dat")
 
     band = -1
     for p in sorted(placements, key=lambda p: (p["r"], p["c"])):
@@ -325,7 +325,12 @@ def main():
     matrix, version, mod = generate_qr_matrix(url)
     print(f"Version {version}, {mod}x{mod} modules")
 
-    grid, off = place_on_plate(matrix)
+    try:
+        grid, off = place_on_plate(matrix)
+    except ValueError as e:
+        print(f"Error: {e}")
+        print("Try a shorter URL or use a URL shortener.")
+        return
     black = sum(sum(grid, []))
     print(f"Placed on 32x32 with offset {off} ({black} black modules)")
 

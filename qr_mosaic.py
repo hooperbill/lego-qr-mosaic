@@ -177,7 +177,7 @@ def write_ldr(placements, url, filename, N=32, center_white=None):
         (1, 0): "0 0 -1 0 1 0 1 0 0",
     }
     CORNER_OFFSET = {
-        (0, 0): ( 10, -30),
+        (0, 0): ( 10,  30),
         (0, 1): (-10, -10),
         (1, 0): ( 10,  30),
         (1, 1): (  0,   0),
@@ -285,6 +285,7 @@ def save_preview(grid, placements, path, title=""):
             draw.rectangle((x0 + 1, y0 + 1, x1 - 1, y1 - 1), fill=(250, 250, 250), outline=(100, 100, 100))
         elif p["kind"] == "corner":
             miss = p["miss"]
+            labels = {(0,0):"A", (0,1):"B", (1,0):"C", (1,1):"D"}
             for dr, dc in [(0, 0), (0, 1), (1, 0), (1, 1)]:
                 if (dr, dc) == miss:
                     continue
@@ -292,6 +293,9 @@ def save_preview(grid, placements, path, title=""):
                 yy = y0 + (1 - dr) * CELL
                 draw.rectangle((xx + 1, yy + 1, xx + CELL - 2, yy + CELL - 2),
                                fill=(18, 18, 18), outline=(140, 90, 40))
+            mx = x0 + miss[1] * CELL + 4
+            my = y0 + (1 - miss[0]) * CELL + 4
+            draw.text((mx, my), labels.get(miss, "?"), fill=(220, 100, 40))
         else:
             x1 = x0 + p["w"] * CELL - 1
             y1 = y0 + p["h"] * CELL - 1
